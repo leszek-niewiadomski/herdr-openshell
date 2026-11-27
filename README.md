@@ -39,19 +39,18 @@ herdr plugin install leszek-niewiadomski/herdr-openshell   # or, from a clone: h
 
 Create one OpenShell workspace per credential boundary. Give providers the same names in every workspace, so the configs can refer to `github` without knowing which account sits behind it.
 
-A fresh gateway has no provider profiles (the definitions behind `--type`), so import the ones you use first. They hold no secrets, so importing them `--global` once covers every workspace. The upstream `claude-code` and `github` profiles match the default image's binary paths (`/usr/local/bin/claude`, `/usr/bin/git`, `/usr/bin/gh`); if you use another image, copy and edit their `binaries` instead.
+A fresh gateway has no provider profiles (the definitions behind `--type`), so import the ones you use first. They hold no secrets, so importing them `--global` once covers every workspace. The upstream `github` profile matches the default image's binary paths (`/usr/bin/git`, `/usr/bin/gh`); if you use another image, copy and edit its `binaries` instead.
 
 ```sh
 B=https://raw.githubusercontent.com/NVIDIA/OpenShell/v0.1.7/providers
-openshell profile import --global --url $B/claude-code.yaml
 openshell profile import --global --url $B/github.yaml
 openshell workspace create --name work
 ```
 
-Providers are created on first use. When a sandbox needs a provider that the workspace lacks, the plugin creates it from your environment, using the variables the profile declares: `GITHUB_TOKEN`/`GH_TOKEN` for `github`, and `ANTHROPIC_API_KEY`/`CLAUDE_API_KEY` for `claude` (profile `claude-code`). A variable missing from herdr's own environment is also looked up in your login shell (`$SHELL -lic`), because herdr may run under launchd without your rc files. A space config can change this with `"credentials"`:
+Providers are created on first use. When a sandbox needs a provider that the workspace lacks, the plugin creates it from your environment, using the variables the profile declares: `GITHUB_TOKEN`/`GH_TOKEN` for `github`. A variable missing from herdr's own environment is also looked up in your login shell (`$SHELL -lic`), because herdr may run under launchd without your rc files. A space config can change this with `"credentials"`:
 
 ```json
-{ "workspace": "work", "providers": ["github", "claude"], "credentials": { "github": "WORK_GITHUB_TOKEN" } }
+{ "workspace": "work", "providers": ["github"], "credentials": { "github": "WORK_GITHUB_TOKEN" } }
 ```
 
 Map a provider to a different host variable, as above, or set `"credentials": false` to never create providers, so they must already exist (`openshell provider create --workspace <ws> ...`). Only the providers listed in your space config are created this way. A provider that a repo's `.openshell/sandbox.json` adds must already exist. Once a provider exists, the plugin never touches it, so rotate a token with `openshell provider update`.
@@ -63,7 +62,7 @@ Then tell the plugin which repos belong to which workspace. Two ways, checked in
 **1. A folder config (recommended).** Put `.herdr-openshell.json` in a folder that holds repos, for example `~/src/work`. It applies to every repo under that folder, whatever its `origin`. The nearest file above the repo wins. The plugin only looks in folders above the repo, never inside it, and only inside `$HOME`.
 
 ```json
-{ "workspace": "work", "sandbox": "space", "providers": ["github", "claude"], "agent": "claude" }
+{ "workspace": "work", "sandbox": "space", "providers": ["github"] }
 ```
 
 **2. The plugin config,** `$(herdr plugin config-dir herdr-openshell)/config.json`, for repos that aren't grouped by folder. `match` is a prefix of the normalized `origin` URL. The first match wins:
@@ -72,12 +71,28 @@ Then tell the plugin which repos belong to which workspace. Two ways, checked in
 {
   "gateway": "openshell",
   "spaces": [
-    { "match": "github.com/acme/", "workspace": "work", "providers": ["github", "claude"] }
+    { "match": "github.com/acme/", "workspace": "work", "providers": ["github"] }
   ]
 }
 ```
 
 Repos that match neither are left unsandboxed. A space (in either form) can also set `gateway`, `image`, `agent`, `setup`, and `credentials`. Ready-made folder configs: [`examples/folder.worktree.json`](examples/folder.worktree.json) (one VM per worktree) and [`examples/folder.space.json`](examples/folder.space.json) (one VM per space).
+
+### Git and a shell (the default), or a Claude agent
+
+With `"providers": ["github"]` and no `agent`, a sandbox gets git access to GitHub and the *shell* action. The *agent* action stays off (Herdr.app leaves it out of the menu; the herdr action says how to turn it on).
+
+To run Claude Code in the sandboxes, attach the `claude` provider and set the agent:
+
+```sh
+openshell profile import --global --url $B/claude-code.yaml
+```
+
+```json
+{ "workspace": "work", "providers": ["github", "claude"], "agent": "claude" }
+```
+
+**This needs an Anthropic API key, billed per use. A Claude subscription (Pro, Max, Team or Enterprise via `claude login`) does not work.** OpenShell 0.1.7's `claude-code` profile only declares an API key (`ANTHROPIC_API_KEY`/`CLAUDE_API_KEY`, sent as `x-api-key`) and has no way to carry a subscription's login token. The plugin creates the provider from `ANTHROPIC_API_KEY` like any other. Without the `claude` provider, `claude` in the sandbox can't reach `api.anthropic.com`, because the default policy denies all network access.
 
 ### One VM per worktree or per space
 
@@ -94,7 +109,7 @@ In `"space"` mode the VM is created from the first worktree's settings (image, p
 
 The plugin reads these files from `origin/HEAD`, or from the main checkout's `HEAD` when there is no `origin/HEAD`. It never reads them from the worktree. That way an agent cannot widen its own policy or provider list by committing to its branch.
 
-- `.openshell/sandbox.json`: `image`, `providers`, `agent` (the command run by the *agent* action, default `claude`), and `setup` (runs once in the clone after provisioning). These override the space defaults. The workspace always comes from your user config.
+- `.openshell/sandbox.json`: `image`, `providers`, `agent` (the command run by the *agent* action; none by default), and `setup` (runs once in the clone after provisioning). These override the space defaults. The workspace always comes from your user config.
 - `.openshell/policy.yaml`: the [sandbox policy](https://docs.nvidia.com/openshell/latest/how-it-works/policies/schema). Without it, `default-policy.yaml` applies: no network except the rules that attached providers add.
 
 The default image is `ghcr.io/nvidia/openshell-community/sandboxes/base`, which ships git, claude, codex, and opencode. That image's built-in policy is rejected by OpenShell 0.1.7, which is why the plugin always passes `--policy`.

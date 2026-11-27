@@ -39,9 +39,10 @@ function launch(tools, mode, dir) {
   run("terminal.open", { argv: ["/usr/bin/env", `PATH=${tools.PATH}`, tools.node, tools.script, "run", mode, dir], folder: dir, place: side, name: `openshell ${mode}` });
 }
 
-// Which actions make sense in a phase: no VM yet means only the ones that create it.
-const available = (phase) => Object.keys(MODES).filter((m) =>
-  m === "agent" || m === "shell" || (phase && phase !== "none" && (m !== "stop" || !["Stopped", "unreachable"].includes(phase))));
+// Which actions make sense: agent only with one configured, and no VM yet means only the ones
+// that create it.
+const available = ({ phase, agent }) => Object.keys(MODES).filter((m) =>
+  m === "agent" ? Boolean(agent) : m === "shell" || (phase && phase !== "none" && (m !== "stop" || !["Stopped", "unreachable"].includes(phase))));
 
 export default class OpenShellStatus extends View {
   init(p, cx) {
@@ -101,7 +102,7 @@ export default class OpenShellStatus extends View {
   }
 
   openMenu() {
-    const modes = available(this.info.phase);
+    const modes = available(this.info);
     openOverlay({ mod: "openshell-status", kind: "popup", width: 220, height: 46 + 31 * modes.length,
       props: { menu: true, modes, dir: this.dir, info: this.info, tools: this.tools } });
   }

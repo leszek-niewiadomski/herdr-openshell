@@ -94,7 +94,8 @@ function resolve(checkout, repoRoot) {
   const ref = tryGit(repoRoot, "rev-parse", "--verify", "-q", "refs/remotes/origin/HEAD") ? "refs/remotes/origin/HEAD" : "HEAD";
   const show = (file) => tryGit(repoRoot, "show", `${ref}:.openshell/${file}`);
   const repoCfg = JSON.parse(show("sandbox.json") || "{}");
-  const merged = { image: DEFAULT_IMAGE, providers: [], agent: "claude", setup: "", ...space, ...repoCfg };
+  // No agent by default: git and a shell need only the github provider, an agent its own credentials.
+  const merged = { image: DEFAULT_IMAGE, providers: [], agent: "", setup: "", ...space, ...repoCfg };
   const repo = key.split("/").pop() || path.basename(repoRoot);
   return {
     name: idFor(mode === "space" ? repoRoot : checkout),
@@ -406,6 +407,10 @@ async function session(mode, checkout, repoRoot) {
   });
   try {
     if (mode === "agent" || mode === "shell") {
+      if (mode === "agent" && !(readJson(recordPath(checkout)) || resolve(checkout, repoRoot)).agent) {
+        throw new Error('no agent configured. Set "agent" (for example "claude") in the space config and attach ' +
+          'the provider it needs (for claude: "claude", which takes an Anthropic API key, not a subscription login).');
+      }
       const rec = ensure(checkout, repoRoot);
       if (rec.skip) throw new Error(`not sandboxed: ${rec.skip}`);
       const cmd = mode === "agent" ? rec.agent : "exec bash -l";
@@ -456,7 +461,7 @@ function onStatus(dir) {
       if (!rec.skip) {
         let p;
         try { p = phase(rec) || "none"; } catch { p = "unreachable"; }
-        out = { workspace: rec.workspace, sandbox: rec.name, workdir: rec.workdir, phase: p };
+        out = { workspace: rec.workspace, sandbox: rec.name, workdir: rec.workdir, phase: p, agent: rec.agent || "" };
       }
     } catch (e) { out = { error: e.message }; }
   }

@@ -69,6 +69,13 @@ test("the repo cannot pick the workspace or the isolation level", () => {
   assert.equal(s.workdir, "/sandbox/app");
 });
 
+test("no agent unless a config names one", () => {
+  const off = setup({ workspace: "work", providers: ["github"] });
+  assert.equal(off.status(off.wt).agent, "");
+  const on = setup({ workspace: "work", providers: ["github", "claude"], agent: "claude" });
+  assert.equal(on.status(on.wt).agent, "claude");
+});
+
 test("bad isolation level is reported, not ignored", () => {
   const { wt, status } = setup({ workspace: "work", sandbox: "vm" });
   assert.match(status(wt).error, /"sandbox" must be/);

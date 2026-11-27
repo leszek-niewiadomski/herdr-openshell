@@ -9,6 +9,12 @@ All notable changes to this project are documented here. The format follows
 ### Added
 
 - `skills/herdr-openshell/SKILL.md`: a manual for coding agents, on the host and inside sandboxes.
+- README section on running Claude Code in sandboxes: it needs the `claude` provider with an Anthropic API key; a Claude subscription login does not work.
+
+### Changed
+
+- No agent by default: the default is git and a shell (`"providers": ["github"]`). The *agent* action needs `"agent"` in the space config; without it the herdr action explains how to enable one and Herdr.app leaves it out of the menu. `status` reports the configured `agent`.
+- Example configs use `["github"]` only.
 
 ## [0.2.1] - 2026-11-19
 

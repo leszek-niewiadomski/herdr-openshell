@@ -57,7 +57,7 @@ $HOS run stop   [dir] </dev/null          # stop the VM, keep its disk
 printf 'y\n\n'       | $HOS run delete [dir]   # remove this worktree's clone (VM too if unshared)
 printf 'discard\n\n' | $HOS run delete [dir]   # same, when it holds unpulled work
 $HOS run shell  [dir]                     # interactive shell in the clone (needs a TTY)
-$HOS run agent  [dir]                     # interactive agent in the clone (needs a TTY)
+$HOS run agent  [dir]                     # interactive agent in the clone (needs a TTY and a configured agent)
 $HOS gc                                   # handle every worktree whose folder is gone
 ```
 
@@ -65,6 +65,7 @@ $HOS gc                                   # handle every worktree whose folder i
 - **`delete`** asks for confirmation. Answer `y` when everything is pulled, or `discard` when it reports unpulled work. Only send `discard` if the person said that work can go.
 - **`stop`** stops the VM for every worktree that shares it (in space mode, all worktrees of the repo).
 - **`agent` / `shell`** create the sandbox if it doesn't exist and start it if it's stopped. They need a terminal; don't run them from a non-interactive tool call. For one-off commands, use `openshell sandbox exec` (below).
+- **`agent`** is off by default: it needs `"agent"` in the space config and the provider that agent uses. When `status` shows `"agent": ""`, only `shell` is available.
 - **`gc`** prints a JSON array with one message per sandbox it kept because of unpulled work.
 
 ### Running a command in a sandbox
@@ -94,10 +95,11 @@ The person sets these up. Change them only when asked.
 - **Space config:** `.herdr-openshell.json` in a folder above the repos (only inside `$HOME`; the nearest one wins). Otherwise, the `spaces` list in `~/.config/herdr/plugins/config/herdr-openshell/config.json`, matched by `origin` URL prefix. Fields:
   - `workspace` (required): the OpenShell workspace, which is the credential boundary.
   - `sandbox`: `"worktree"` (one VM each) or `"space"` (one VM per repo).
-  - `providers`, `agent`, `setup`, `image`, `gateway`.
+  - `providers` (default: none; usually `["github"]`), `agent` (default: none), `setup`, `image`, `gateway`.
   - `credentials`: a provider-to-env-var map, or `false`.
 - **Repo config:** `.openshell/sandbox.json` (`image`, `providers`, `agent`, `setup`) and `.openshell/policy.yaml`. Both are read from the default branch only. A repo can't choose the workspace or the `sandbox` mode.
 - **Providers:** when the workspace lacks a provider that the space config lists, the plugin creates it from host env vars: `GITHUB_TOKEN`/`GH_TOKEN` for `github`, `ANTHROPIC_API_KEY`/`CLAUDE_API_KEY` for `claude`. It also falls back to the login shell for these. Never put a token on a command line. Rotate one with `openshell provider update`.
+- **Claude agent:** `"providers": ["github", "claude"], "agent": "claude"`. It needs an Anthropic API key. A Claude subscription login (`claude login`, Pro or Max) does not work, because the `claude-code` provider only carries an API key. If someone asks for Claude in a sandbox and only has a subscription, tell them that instead of trying to pass the subscription credentials in.
 
 ## Troubleshooting
 
