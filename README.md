@@ -4,6 +4,8 @@
 
 Runs herdr worktrees in [NVIDIA OpenShell](https://docs.nvidia.com/openshell/) sandboxes (microVMs): one per worktree, or one shared by all worktrees of a space. Each herdr space (repo) is mapped to an OpenShell workspace, and that workspace decides which credentials the agents get.
 
+> **Experimental.** Built and tested against OpenShell 0.1.7 and herdr 0.9.5 (terminal) / Herdr.app 0.1.16 on macOS (Apple silicon). Linux is declared but untested. OpenShell is pre-1.0, so its CLI and provider profiles may change under it.
+
 | herdr     | OpenShell                     | holds                                                  |
 |-----------|-------------------------------|--------------------------------------------------------|
 | host      | gateway (`compute_driver=vm`) | driver settings: `vcpus`, `mem_mib`, image cache       |
@@ -113,6 +115,8 @@ The plugin reads these files from `origin/HEAD`, or from the main checkout's `HE
 - `.openshell/policy.yaml`: the [sandbox policy](https://docs.nvidia.com/openshell/latest/how-it-works/policies/schema). Without it, `default-policy.yaml` applies: no network except the rules that attached providers add.
 
 The default image is `ghcr.io/nvidia/openshell-community/sandboxes/base`, which ships git, claude, codex, and opencode. That image's built-in policy is rejected by OpenShell 0.1.7, which is why the plugin always passes `--policy`.
+
+**Who can widen a sandbox.** Anyone who can merge to a repo's default branch can loosen that repo's sandboxes through `.openshell/`: attach any provider that already exists in its workspace, open network access in `policy.yaml`, change the image, or run a `setup` command. An agent can't do this from its own branch, but a merged change takes effect on the next sandbox created. The limit is your space config: the workspace (and so which credentials exist at all) and the `sandbox` mode come only from your own files. So keep each workspace's providers to what every repo mapped to it may use, and review `.openshell/` changes like any other code that runs with credentials.
 
 ## Lifecycle
 

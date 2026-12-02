@@ -4,12 +4,13 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [0.3.0] - 2026-12-02
 
 ### Added
 
 - `skills/herdr-openshell/SKILL.md`: a manual for coding agents, on the host and inside sandboxes.
 - README section on running Claude Code in sandboxes: it needs the `claude` provider with an Anthropic API key; a Claude subscription login does not work.
+- README notes: an "experimental" banner with the tested versions, and who can widen a sandbox through a repo's default branch.
 
 ### Changed
 
@@ -49,6 +50,7 @@ All notable changes to this project are documented here. The format follows
 - Missing providers are created from host env vars (`GITHUB_TOKEN`, `ANTHROPIC_API_KEY`, ...), overridable per space with `"credentials"`.
 - `status [dir]` subcommand and the `openshell-status` Herdr.app status bar mod.
 
+[0.3.0]: https://github.com/leszek-niewiadomski/herdr-openshell/compare/v0.2.1...v0.3.0
 [0.2.1]: https://github.com/leszek-niewiadomski/herdr-openshell/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/leszek-niewiadomski/herdr-openshell/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/leszek-niewiadomski/herdr-openshell/releases/tag/v0.1.0
